@@ -1,3 +1,4 @@
+const db = require("../models");
 const { BaseRepository } = require("./base-repository");
 
 class OrganizationRepository extends BaseRepository {
@@ -8,7 +9,7 @@ class OrganizationRepository extends BaseRepository {
 
 module.exports = {
     organizationRepository: new OrganizationRepository({
-        sequelize: sequelize,
-        model: db.organization,
+        sequelize: db.sequelize,
+        model: db.public.organization,
     }),
 };

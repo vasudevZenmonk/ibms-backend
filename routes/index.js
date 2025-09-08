@@ -11,4 +11,7 @@ router.use((req, res, next) => {
     }
 })
 
+router.use('/organizations', require('./organization-route'));
+router.use('/users', require('./user-route'));
+
 module.exports = router;

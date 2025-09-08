@@ -9,21 +9,20 @@ if (!global.port) {
 
 const express = require("express");
 const cors = require("cors");
-const { createSchemaAndRunMigrations } = require("./config/create-schema-and-migrations");
+const { createSchemaAndRunMigrations } = require("./scripts/create-schema-and-migrations");
+const { createConnectionBasedOnSchema } = require("./config/db-connection");
 const app = express();
 app.use(express.json({ limit: "50mb", extended: true }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use(cors());
 
-require("./config/db-connection").checkConnection();
+app.use(createConnectionBasedOnSchema);
 
-
- createSchemaAndRunMigrations("vasudev");
 
 // app.use(require("./middleware/auth-middleware").authenticate);
 
-// // Routes declaration
-// app.use("/", require("./routes"));
+// Routes declaration
+app.use("/", require("./routes"));
 
 // app.use((req, res, next) => {
 //     next(new NotFoundError("Unable to find the requested resource!", "Route not Found."));

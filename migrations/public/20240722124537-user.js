@@ -1,10 +1,9 @@
 "use strict";
-const table = { schema: SchemaName, tableName: "user" }
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, DataTypes) {
-    await queryInterface.createTable(table, {
+    await queryInterface.createTable("user", {
       id: {
         type: DataTypes.INTEGER,
         primaryKey: true,
@@ -32,6 +31,14 @@ module.exports = {
       role: {
         type: DataTypes.STRING,
         allowNull: false,
+      },
+      organization_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+          model: "organization",
+          key: "id",
+        },
       },
       createdAt: {
         type: DataTypes.DATE,
