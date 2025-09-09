@@ -1,9 +1,7 @@
 "use strict";
 
 module.exports = {
-  async up(queryInterface, DataTypes) {
-    const schema = queryInterface.sequelize.options.define?.schema;
-
+  async up(queryInterface, DataTypes, schema) {
     await queryInterface.createTable(
       "user",
       {
@@ -56,8 +54,7 @@ module.exports = {
     );
   },
 
-  async down(queryInterface) {
-    const schema = queryInterface.sequelize.options.define?.schema || "public";
+  async down(queryInterface, DataTypes, schema) {
     await queryInterface.dropTable("user", { schema });
   },
 };

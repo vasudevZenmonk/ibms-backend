@@ -26,15 +26,7 @@ module.exports = {
           key: "id",
         },
         onDelete: "CASCADE",
-      },
-      createdAt: {
-        type: Sequelize.DATE,
-        defaultValue: Sequelize.fn("NOW"),
-      },
-      updatedAt: {
-        type: Sequelize.DATE,
-        defaultValue: Sequelize.fn("NOW"),
-      },
+      }
     });
 
     await queryInterface.addConstraint("organization_user", {

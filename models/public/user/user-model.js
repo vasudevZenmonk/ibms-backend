@@ -3,10 +3,10 @@ const { isValidUUID } = require("../../common/validator");
 
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
-    static organization;
+    static organizations;
 
     static associate(models) {
-      this.organization = User.belongsToMany(models.organization, {through: "organization_user" });
+      this.organizations = User.belongsToMany(models.organization, {through: "organization_user" });
     }
   }
   User.init(

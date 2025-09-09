@@ -4,12 +4,10 @@ const {
   getSequelizeForSchema,
 } = require("../config/db-connection");
 const { DataTypes, Sequelize } = require("sequelize");
+const { sequelize } = require("../models");
 
 exports.createSchemaAndRunMigrations = async (schema) => {
-  await baseSequelize.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
-
-  const sequelize = await getSequelizeForSchema(schema);
-  console.log("sequelize: ", sequelize);
+  await sequelize.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
 
   const migrator = new Umzug({
     migrations: {
@@ -18,12 +16,13 @@ exports.createSchemaAndRunMigrations = async (schema) => {
         const migration = require(path);
         return {
           name,
-          up: async ({ context }) => migration.up(context, Sequelize), // ✅ forward correctly
-          down: async ({ context }) => migration.down(context, Sequelize),
+          up: async ({ context }) => migration.up(context, Sequelize, schema),
+          down: async ({ context }) =>
+            migration.down(context, Sequelize, schema),
         };
       },
     },
-    context: sequelize.getQueryInterface(), // this is passed as "context"
+    context: sequelize.getQueryInterface(),
     storage: new SequelizeStorage({ sequelize }),
     logger: console,
   });
