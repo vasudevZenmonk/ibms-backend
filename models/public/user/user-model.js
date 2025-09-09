@@ -6,10 +6,9 @@ module.exports = (sequelize, DataTypes) => {
     static organization;
 
     static associate(models) {
-      this.organization = User.belongsTo(models.organization, { foreignKey: "organization_id", as: "organization" });
+      this.organization = User.belongsToMany(models.organization, {through: "organization_user" });
     }
   }
-
   User.init(
     {
       id: {
@@ -18,7 +17,7 @@ module.exports = (sequelize, DataTypes) => {
         autoIncrement: true,
         allowNull: false,
       },
-      uuid: {
+      user_id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
         allowNull: false,
@@ -81,22 +80,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: false
       },
-      organization_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        references: {
-          model: "organization",
-          key: "id",
-        },
-        validate: {
-          notEmpty: {
-            msg: "Organization ID is required.",
-          },
-          notNull: {
-            msg: "Organization ID is required.",
-          },
-        }
-      },
+    
     },
     {
       sequelize,

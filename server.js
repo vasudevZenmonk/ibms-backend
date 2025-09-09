@@ -9,14 +9,12 @@ if (!global.port) {
 
 const express = require("express");
 const cors = require("cors");
-const { createSchemaAndRunMigrations } = require("./scripts/create-schema-and-migrations");
-const { createConnectionBasedOnSchema } = require("./config/db-connection");
 const app = express();
 app.use(express.json({ limit: "50mb", extended: true }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use(cors());
 
-app.use(createConnectionBasedOnSchema);
+require("./config/db-connection").checkConnection();
 
 
 // app.use(require("./middleware/auth-middleware").authenticate);

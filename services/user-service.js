@@ -1,3 +1,4 @@
+const { setSchema } = require("../lib/schema");
 const { organizationRepository } = require("../repositories/organization-repository");
 const {
   publicUserRepository,
@@ -5,7 +6,7 @@ const {
 const { userRepository } = require("../repositories/user-repository");
 
 exports.cretaeUserService = async (payload) => {
-  const { organization_uuid } = payload;
+  const { organization_uuid } = payload.body;
 
   // Resolve the organization ID using repository.findOne
   const organization = await organizationRepository.findOne(
@@ -21,10 +22,12 @@ exports.cretaeUserService = async (payload) => {
 
   // Insert user into public schema
   await publicUserRepository.create({
-    name: payload.name, email: payload.email, password: payload.password,role: payload.role,
+    name: payload.body.name, email: payload.body.email, password: payload.body.password,role: payload.body.role,
     organization_id: organization.id,
   });
 
+  setSchema(payload.headers['schema-name']);
+
   // Insert user into tenant schema
-  await userRepository.create(payload);
+  await userRepository.create(payload.body);
 };

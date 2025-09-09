@@ -7,7 +7,7 @@ module.exports = (sequelize, DataTypes) => {
         static users
 
         static associate(models) {
-            this.users = Organization.hasMany(models.user, { foreignKey: 'organization_id', as: 'users' })
+            this.users = Organization.belongsToMany(models.user,  {through: "organization_user" })
         }
 
         getOrganizationSchemaName() {

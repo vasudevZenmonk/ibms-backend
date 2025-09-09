@@ -2,8 +2,11 @@ const db = require("../models");
 const { BaseRepository } = require("./base-repository");
 
 class PublicUserRepository extends BaseRepository {
-    constructor(payload) {
-        super(payload);
+    constructor({ sequelize }) {
+      super({
+      sequelize,
+      modelFactory: () => db.public.user.schema("public"),
+    });
     }
 }
 

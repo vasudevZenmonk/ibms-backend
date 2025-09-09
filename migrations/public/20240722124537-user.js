@@ -32,14 +32,6 @@ module.exports = {
         type: DataTypes.STRING,
         allowNull: false,
       },
-      organization_id: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        references: {
-          model: "organization",
-          key: "id",
-        },
-      },
       createdAt: {
         type: DataTypes.DATE,
         field: "created_at",

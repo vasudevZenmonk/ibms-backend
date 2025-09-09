@@ -1,15 +1,29 @@
 const { DataTypes } = require("sequelize");
 
 exports.BaseRepository = class BaseRepository {
-  constructor({ sequelize, model }) {
+  constructor({ sequelize, modelFactory }) {
     this.sequelize = sequelize;
-    this.model = model;   
+    this._modelFactory = modelFactory; // just a function reference
+   
+  }
+
+  // ✅ every time you access `this.model`, it *calls* the factory function
+  get model() {
+    const model = this._modelFactory();
+    if (!model) {
+      throw new Error(
+        "Model factory returned undefined. Check db.tenants.user and getSchema()."
+      );
+    }
+    return model;
   }
   /**
    * Returns a literal string for a model and ID.
    */
   getLiteralFrom(model, uuid, key = "uuid") {
-    return this.sequelize.literal(`(SELECT id FROM "${model}" WHERE ${key} = '${uuid}')`);
+    return this.sequelize.literal(
+      `(SELECT id FROM "${model}" WHERE ${key} = '${uuid}')`
+    );
   }
 
   /**
@@ -22,8 +36,19 @@ exports.BaseRepository = class BaseRepository {
    */
   customSorting(modelName, orderColumn, orderType, orderColumnType) {
     if (!orderColumn) return [];
-    if (orderColumnType === DataTypes.STRING.key || orderColumnType === DataTypes.TEXT.key) {
-      return [[this.sequelize.fn('lower', this.sequelize.col(`${modelName}.${orderColumn}`)), orderType]];
+    if (
+      orderColumnType === DataTypes.STRING.key ||
+      orderColumnType === DataTypes.TEXT.key
+    ) {
+      return [
+        [
+          this.sequelize.fn(
+            "lower",
+            this.sequelize.col(`${modelName}.${orderColumn}`)
+          ),
+          orderType,
+        ],
+      ];
     } else {
       return [[orderColumn, orderType]];
     }
@@ -43,7 +68,7 @@ exports.BaseRepository = class BaseRepository {
    * @param {object} options - If you really want to let the query restrict the model data.
    */
   async create(payload, options) {
-    console.log('payload: ', payload);
+    console.log("payload: ", payload);
     return this.model.create(payload, options);
   }
 
@@ -66,7 +91,7 @@ exports.BaseRepository = class BaseRepository {
   async upsert(criteria, payload, options) {
     return this.model.upsert(payload, {
       where: criteria,
-      ...options
+      ...options,
     });
   }
 
@@ -78,13 +103,20 @@ exports.BaseRepository = class BaseRepository {
    * @param {object} transaction - To update with transaction.
    * @param {array} returning - To return columns after destroy.
    */
-  async update(criteria, payload, include, transaction, returning = ["*"], paranoid = true) {
+  async update(
+    criteria,
+    payload,
+    include,
+    transaction,
+    returning = ["*"],
+    paranoid = true
+  ) {
     return this.model.update(payload, {
       where: criteria,
       include,
       transaction,
       returning,
-      paranoid
+      paranoid,
     });
   }
 
@@ -97,13 +129,19 @@ exports.BaseRepository = class BaseRepository {
    * @param {array} returning - To return columns after destroy.
    * @returns {object} - Returns an array with the instance and a boolean indicating whether it was created or not.
    */
-  async findOrCreate(criteria, payload, include, transaction, returning = ["*"]) {
+  async findOrCreate(
+    criteria,
+    payload,
+    include,
+    transaction,
+    returning = ["*"]
+  ) {
     return this.model.findOrCreate({
       where: criteria,
       defaults: payload,
       include,
       transaction,
-      returning
+      returning,
     });
   }
   /**
@@ -122,14 +160,21 @@ exports.BaseRepository = class BaseRepository {
    * @param {boolean} paranoid - If you really want to let the query see the soft-deleted records, you can pass the paranoid: false option to the query method
    * @param {object} attributes - To exclude or include column in records.
    */
-  async findOne(criteria, include = [], paranoid = true, attributes, transaction, options) {
+  async findOne(
+    criteria,
+    include = [],
+    paranoid = true,
+    attributes,
+    transaction,
+    options
+  ) {
     return this.model.findOne({
       where: criteria,
       include: include,
       paranoid,
       attributes,
       transaction,
-      ...options
+      ...options,
     });
   }
 
@@ -140,46 +185,69 @@ exports.BaseRepository = class BaseRepository {
    * @param {boolean} paranoid - If you really want to let the query see the soft-deleted records, you can pass the paranoid: false option to the query method
    * @param {object} attributes - To exclude or include column in records.
    */
-  async findAll(criteria, include = [], paranoid = true, attributes, transaction,options={}) {
+  async findAll(
+    criteria,
+    include = [],
+    paranoid = true,
+    attributes,
+    transaction,
+    options = {}
+  ) {
     return this.model.findAll({
       where: criteria,
       include: include,
       paranoid,
       transaction,
       attributes,
-      ...options
+      ...options,
     });
   }
 
-/**
- * The sum method generates a standard SELECT query which will sum the specified attribute for all matching entries
- * @param {object} criteria - To find records with criteria.
- * @param {string} field - The field or attribute to sum.
- * @param {array} include - To find records with association.
- * @param {boolean} paranoid - If you really want to let the query see the soft-deleted records, you can pass the paranoid: false option to the query method
- */
-async sum(criteria, field, include = [], paranoid = true, transaction, options = {}) {
-  return this.model.sum(field, {
+  /**
+   * The sum method generates a standard SELECT query which will sum the specified attribute for all matching entries
+   * @param {object} criteria - To find records with criteria.
+   * @param {string} field - The field or attribute to sum.
+   * @param {array} include - To find records with association.
+   * @param {boolean} paranoid - If you really want to let the query see the soft-deleted records, you can pass the paranoid: false option to the query method
+   */
+  async sum(
+    criteria,
+    field,
+    include = [],
+    paranoid = true,
+    transaction,
+    options = {}
+  ) {
+    return this.model.sum(field, {
       where: criteria,
       include: include,
       paranoid,
       transaction,
-      ...options
-  });
-}
-
+      ...options,
+    });
+  }
 
   /**
    * The findAndCountAll method generates a standard SELECT query which will retrieve all entries from the table with total count
    * @param {object} criteria - To find records with criteria.
    * @param {array} include - To find records with association.
-   * @param {number} [offset=0] - To skip 0 instances/rows 
+   * @param {number} [offset=0] - To skip 0 instances/rows
    * @param {number} [limit=10] - To fetch 10 instances/rows
    * @param {array[column, direction]} order - Will return `updated_at` DESC
    * @param {boolean} paranoid - If you really want to let the query see the soft-deleted records, you can pass the paranoid: false option to the query method
    * @param {object} attributes - To exclude or include column in records.
    */
-  async findAndCountAll(criteria, include = [], offset = 0, limit = 10, order, paranoid = true, attributes, transaction, options= {}) {
+  async findAndCountAll(
+    criteria,
+    include = [],
+    offset = 0,
+    limit = 10,
+    order,
+    paranoid = true,
+    attributes,
+    transaction,
+    options = {}
+  ) {
     return this.model.findAndCountAll({
       where: criteria,
       include: include,
@@ -190,7 +258,7 @@ async sum(criteria, field, include = [], paranoid = true, transaction, options =
       transaction,
       distinct: true,
       attributes,
-      ...options
+      ...options,
     });
   }
 
@@ -212,8 +280,20 @@ async sum(criteria, field, include = [], paranoid = true, transaction, options =
    * @param {object} transaction - To update with transaction.
    * @param {array} returning - To return columns after destroy.
    */
-  async destroy(criteria, force = false, include, transaction, returning = ["*"]) {
-    return this.model.destroy({ where: criteria, force, include, transaction, returning });
+  async destroy(
+    criteria,
+    force = false,
+    include,
+    transaction,
+    returning = ["*"]
+  ) {
+    return this.model.destroy({
+      where: criteria,
+      force,
+      include,
+      transaction,
+      returning,
+    });
   }
 
   /**
